@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WorkBuddy 更新日志分析</title>
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Microsoft YaHei", "PingFang SC", "Hiragino Sans GB", sans-serif;
+    background: #0D1117;
+    display: flex;
+    justify-content: center;
+    padding: 20px;
+    min-height: 100vh;
+}
+.dashboard {
+    width: 1400px;
+    background: #161B22;
+    border-radius: 24px;
+    padding: 40px 36px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+}
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 24px;
+}
+.header-left { flex: 1; }
+.header-title {
+    font-size: 32px;
+    font-weight: 700;
+    color: #E6EDF3;
+    letter-spacing: -0.5px;
+}
+.header-subtitle {
+    font-size: 14px;
+    color: #8B949E;
+    margin-top: 6px;
+    font-weight: 400;
+}
+.header-warning {
+    font-size: 12px;
+    color: #D29922;
+    background: rgba(210,153,34,0.12);
+    border: 1px solid rgba(210,153,34,0.3);
+    border-radius: 6px;
+    padding: 6px 12px;
+    margin-top: 8px;
+    display: inline-block;
+}
+.header-date {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #8B949E;
+    background: #1C2128;
+    border: 1px solid #30363D;
+    padding: 8px 16px;
+    border-radius: 12px;
+    flex-shrink: 0;
+}
+.header-date-icon {
+    width: 18px;
+    height: 18px;
+    background: #7B68EE;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 10px;
+}
+.stats-row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.stat-card {
+    flex: 1;
+    background: #1C2128;
+    border: 1px solid #30363D;
+    border-radius: 16px;
+    padding: 20px;
+    transition: box-shadow 0.2s;
+}
+.stat-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.3); }
+.stat-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+}
+.stat-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    color: white;
+}
+.stat-title {
+    font-size: 14px;
+    color: #8B949E;
+    font-weight: 700;
+}
+.stat-value {
+    font-size: 32px;
+    font-weight: 700;
+    color: #E6EDF3;
+    margin-bottom: 8px;
+}
+.stat-detail {
+    font-size: 15px;
+    color: #6E7681;
+    line-height: 1.6;
+}
+.stat-detail-dot {
+    display: inline-block;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    margin-right: 6px;
+}
+.charts-row {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.chart-panel {
+    flex: 1;
+    background: #1C2128;
+    border: 1px solid #30363D;
+    border-radius: 16px;
+    padding: 20px;
+}
+.chart-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #E6EDF3;
+    margin-bottom: 4px;
+}
+.chart-title-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: white;
+}
+.chart-subtitle {
+    font-size: 12px;
+    color: #6E7681;
+    margin-left: 30px;
+    margin-bottom: 12px;
+    text-align: right;
+    padding-right: 4px;
+}
+.chart-container {
+    width: 100%;
+    height: 260px;
+}
+.chart-footer {
+    font-size: 12px;
+    color: #6E7681;
+    text-align: center;
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid #30363D;
+}
+.inferred-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 8px;
+    padding: 2px 8px;
+    background: rgba(210,153,34,0.12);
+    border: 1px solid rgba(210,153,34,0.3);
+    border-radius: 4px;
+    color: #D29922;
+    font-size: 11px;
+    vertical-align: middle;
+}
+.inferred-legend::before {
+    content: '';
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    background: rgba(250,140,22,0.15);
+    border: 1px dashed #FA8C16;
+    border-radius: 2px;
+}
+.chart-desc {
+    font-size: 12px;
+    color: #6E7681;
+    margin-bottom: 4px;
+    text-align: right;
+    padding-right: 4px;
+}
+.chart-desc .inferred-legend {
+    margin-left: 8px;
+}
+.insights-section { margin-bottom: 20px; }
+.insights-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 18px;
+    font-weight: 700;
+    color: #E6EDF3;
+    margin-bottom: 16px;
+}
+.insights-title-icon {
+    width: 24px;
+    height: 24px;
+    background: #7B68EE;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 13px;
+}
+.insights-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+}
+.insight-card {
+    background: #1C2128;
+    border: 1px solid #30363D;
+    border-radius: 16px;
+    padding: 20px;
+    border-left: 4px solid #7B68EE;
+}
+.insight-card:nth-child(1) { border-left-color: #FF6B6B; }
+.insight-card:nth-child(2) { border-left-color: #4ECDC4; }
+.insight-card:nth-child(3) { border-left-color: #F0A500; }
+.insight-card:nth-child(4) { border-left-color: #6C5CE7; }
+.insight-card:nth-child(5) { border-left-color: #45B7D1; }
+.insight-card:nth-child(6) { border-left-color: #00B894; }
+.insight-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.insight-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    color: white;
+    flex-shrink: 0;
+}
+.insight-card:nth-child(1) .insight-icon { background: #FF6B6B; }
+.insight-card:nth-child(2) .insight-icon { background: #4ECDC4; }
+.insight-card:nth-child(3) .insight-icon { background: #F0A500; }
+.insight-card:nth-child(4) .insight-icon { background: #6C5CE7; }
+.insight-card:nth-child(5) .insight-icon { background: #45B7D1; }
+.insight-card:nth-child(6) .insight-icon { background: #00B894; }
+.insight-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #E6EDF3;
+}
+.insight-card:nth-child(1) .insight-title { color: #FF6B6B; }
+.insight-card:nth-child(2) .insight-title { color: #4ECDC4; }
+.insight-card:nth-child(3) .insight-title { color: #F0A500; }
+.insight-card:nth-child(4) .insight-title { color: #6C5CE7; }
+.insight-card:nth-child(5) .insight-title { color: #45B7D1; }
+.insight-card:nth-child(6) .insight-title { color: #00B894; }
+.insight-desc {
+    font-size: 13px;
+    color: #8B949E;
+    line-height: 1.7;
+}
+.footer {
+    text-align: center;
+    padding-top: 20px;
+    border-top: 1px solid #30363D;
+    margin-top: 20px;
+}
+.footer-text {
+    font-size: 12px;
+    color: #6E7681;
+}
+.footer-brand {
+    font-size: 13px;
+    color: #7B68EE;
+    font-weight: 600;
+    margin-top: 4px;
+}
+</style>
+</head>
+<body>
+<div class="dashboard">
+    <div class="header">
+        <div class="header-left">
+            <div class="header-title">WorkBuddy 更新日志分析 Dashboard</div>
+            <div class="header-subtitle">数据来源：codebuddy.cn/docs/workbuddy/Changelog</div>
+            <div class="header-warning">&#9888; 19 个版本在官方日志中未标注发布日期，已按版本号顺序在相邻已知日期间均匀推断</div>
+        </div>
+        <div class="header-date">
+            <div class="header-date-icon">&#128197;</div>
+            <span>2026-03-13 ~ 2026-06-26</span>
+        </div>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-header">
+                <div class="stat-icon" style="background: #FF6B6B;">&#9733;</div>
+                <span class="stat-title">版本发布</span>
+            </div>
+            <div class="stat-value">56</div>
+            <div class="stat-detail">
+                <span class="stat-detail-dot" style="background:#FF6B6B;"></span>有明确日期: 37 个<br>
+                <span class="stat-detail-dot" style="background:#F0A500;"></span>推断日期: 19 个
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-header">
+                <div class="stat-icon" style="background: #4ECDC4;">&#9670;</div>
+                <span class="stat-title">变更条目</span>
+            </div>
+            <div class="stat-value">791</div>
+            <div class="stat-detail">
+                <span class="stat-detail-dot" style="background:#4ECDC4;"></span>平均每版本 14.1 条<br>
+                <span class="stat-detail-dot" style="background:#FF6B6B;"></span>单日峰值: 67 条 (06-13)
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-header">
+                <div class="stat-icon" style="background: #45B7D1;">&#9650;</div>
+                <span class="stat-title">发布频次</span>
+            </div>
+            <div class="stat-value">52</div>
+            <div class="stat-detail">
+                <span class="stat-detail-dot" style="background:#FF6B6B;"></span>一天双更: 4 天<br>
+                <span style="color:#6E7681;">(03-20、06-01、06-03、06-17)</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-header">
+                <div class="stat-icon" style="background: #F0A500;">&#9679;</div>
+                <span class="stat-title">变更类别</span>
+            </div>
+            <div class="stat-value">13</div>
+            <div class="stat-detail">
+                <span class="stat-detail-dot" style="background:#FF6B6B;"></span>最多: 新增功能<br>
+                <span style="color:#6E7681;">占比 26.2% (207 条)</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="stats-row">
+        <div class="stat-card">
+            <div class="stat-header">
+                <div class="stat-icon" style="background: #7B68EE;">&#43;</div>
+                <span class="stat-title">新增功能</span>
+            </div>
+            <div class="stat-value">207</div>
+            <div class="stat-detail">
+                <span style="color:#6E7681;">占总变更 26.2%</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-header">
+                <div class="stat-icon" style="background: #6BCB77;">&#9734;</div>
+                <span class="stat-title">优化改进</span>
+            </div>
+            <div class="stat-value">121</div>
+            <div class="stat-detail">
+                <span style="color:#6E7681;">占总变更 15.3%</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-header">
+                <div class="stat-icon" style="background: #E17055;">&#9660;</div>
+                <span class="stat-title">明确日期版本</span>
+            </div>
+            <div class="stat-value">37</div>
+            <div class="stat-detail">
+                <span style="color:#6E7681;">占总版本 66.1%</span>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-header">
+                <div class="stat-icon" style="background: #0984E3;">&#35;</div>
+                <span class="stat-title">推断日期版本</span>
+            </div>
+            <div class="stat-value" style="color: #F0A500;">19</div>
+            <div class="stat-detail">
+                <span style="color:#6E7681;">官方未标注日期</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="charts-row">
+        <div class="chart-panel" style="flex: 1.2;">
+            <div class="chart-title">
+                <div class="chart-title-icon" style="background: #7B68EE;">&#9650;</div>
+                <span>发布时间线（按月）</span>
+            </div>
+            <div class="chart-subtitle">版本数 &middot; 变更条目数</div>
+            <div id="chart-monthly" class="chart-container" style="height: 240px;"></div>
+            <div class="chart-footer">4个月迭代节奏：3月启动 &rarr; 4月爆发 &rarr; 5月持续 &rarr; 6月冲刺收尾</div>
+        </div>
+        <div class="chart-panel" style="flex: 1.8;">
+            <div class="chart-title">
+                <div class="chart-title-icon" style="background: #FF6B6B;">&#9670;</div>
+                <span>每日变更类别分布</span>
+            </div>
+            <div class="chart-desc">堆叠柱状图<span class="inferred-legend">琥珀色背景 = 推断日期</span></div>
+            <div id="chart-daily" class="chart-container" style="height: 370px;"></div>
+        </div>
+    </div>
+
+    <div class="charts-row">
+        <div class="chart-panel" style="flex: 1.2;">
+            <div class="chart-title">
+                <div class="chart-title-icon" style="background: #45B7D1;">&#9660;</div>
+                <span>版本发布频次</span>
+            </div>
+            <div class="chart-subtitle">发布版本数（折线） &middot; 变更条目数（柱）<span class="inferred-legend">琥珀色背景 = 推断日期</span></div>
+            <div id="chart-freq" class="chart-container" style="height: 240px;"></div>
+            <div class="chart-footer">
+                <span class="stat-detail-dot" style="background:#6C5CE7;"></span>共 52 个发布日
+                <span class="stat-detail-dot" style="background:#FF6B6B;margin-left:12px;"></span>一天双更 4 天
+                <span class="stat-detail-dot" style="background:#F0A500;margin-left:12px;"></span>推断日期 19 天
+                <span class="stat-detail-dot" style="background:#4ECDC4;margin-left:12px;"></span>最高单日 67 条变更
+            </div>
+        </div>
+        <div class="chart-panel" style="flex: 1.2;">
+            <div class="chart-title">
+                <div class="chart-title-icon" style="background: #F0A500;">&#9670;</div>
+                <span>变更类别占比</span>
+            </div>
+            <div class="chart-subtitle">13 大类别</div>
+            <div id="chart-pie" class="chart-container" style="height: 370px;"></div>
+        </div>
+    </div>
+
+    <div class="insights-section">
+        <div class="insights-title">
+            <div class="insights-title-icon">&#9733;</div>
+            <span>关键发现</span>
+        </div>
+        <div class="insights-grid">
+            <div class="insight-card">
+                <div class="insight-header">
+                    <div class="insight-icon">&#9733;</div>
+                    <span class="insight-title">迭代速度惊人</span>
+                </div>
+                <div class="insight-desc">
+                    56 个版本，平均每 14 天发一个<br>
+                    覆盖 4 个月，持续高频迭代
+                </div>
+            </div>
+            <div class="insight-card">
+                <div class="insight-header">
+                    <div class="insight-icon">&#9632;</div>
+                    <span class="insight-title">「新增功能」是绝对主力</span>
+                </div>
+                <div class="insight-desc">
+                    207 条变更，占总量的 26.2%<br>
+                    其次是「优化改进」(121条, 15.3%)
+                </div>
+            </div>
+            <div class="insight-card">
+                <div class="insight-header">
+                    <div class="insight-icon">&#9650;</div>
+                    <span class="insight-title">4月是爆发期</span>
+                </div>
+                <div class="insight-desc">
+                    单月 236 条变更，节奏最密集<br>
+                    6月13日单日 67 条变更创峰值
+                </div>
+            </div>
+            <div class="insight-card">
+                <div class="insight-header">
+                    <div class="insight-icon">&#9670;</div>
+                    <span class="insight-title">一天双更 4 次</span>
+                </div>
+                <div class="insight-desc">
+                    分别在 03-20、06-01、06-03、06-17<br>
+                    说明有时修复紧急上线，迭代不留过夜
+                </div>
+            </div>
+            <div class="insight-card">
+                <div class="insight-header">
+                    <div class="insight-icon">&#9632;</div>
+                    <span class="insight-title">新功能 vs 优化 &asymp; 1.7:1</span>
+                </div>
+                <div class="insight-desc">
+                    新增功能 207 条 vs 优化改进 121 条<br>
+                    扩展大于打磨，处于快速成长期
+                </div>
+            </div>
+            <div class="insight-card">
+                <div class="insight-header">
+                    <div class="insight-icon">&#9650;</div>
+                    <span class="insight-title">生态建设不遗余力</span>
+                </div>
+                <div class="insight-desc">
+                    连接器与集成 87 条 + 专家与技能 64 条<br>
+                    合计 151 条，占总量的 19.1%
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <div class="footer-text">完整交互版 Dashboard 请查看 HTML 文件</div>
+        <div class="footer-brand">&#9733; 小深 &middot; 数据分析 by WorkBuddy</div>
+    </div>
+</div>
+
+<script>
+const __DATA = {"monthLabels":["3月","4月","5月","6月"],"monthVersions":[14,14,12,16],"monthItems":[140,236,165,236],"dateLabels":["03-13","03-14","03-17","03-19","03-20","03-21","03-22","03-25","03-26","03-27","03-28","03-30","03-31","04-03","04-04","04-05","04-06","04-07","04-09","04-11","04-13","04-16","04-20","04-22","04-24","04-28","04-29","05-01","05-03","05-05","05-07","05-10","05-13","05-16","05-20","05-24","05-27","05-29","05-30","06-01","06-03","06-05","06-08","06-11","06-12","06-13","06-14","06-17","06-18","06-21","06-23","06-26"],"releaseCounts":[1,1,1,1,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,2,2,1,1,1,1,1,1,2,1,1,1,1],"itemCounts":[1,7,3,6,22,7,3,13,9,8,12,11,38,18,17,1,25,26,2,3,31,3,5,2,6,43,54,2,3,12,6,44,1,20,2,19,7,41,8,5,32,26,14,7,1,67,44,7,5,11,7,10],"isInferred":[false,false,false,false,false,false,false,false,false,false,false,false,false,false,true,true,true,true,true,true,true,false,false,true,false,false,true,true,true,true,true,true,true,true,true,true,true,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false],"categories":["新增功能","优化改进","界面与交互","会话与上下文","连接器与集成","模型与推理","专家与技能","自动化任务","安全与权限","性能与稳定性","平台兼容性","文件与产物","Teams协作"],"categoryTotals":{"界面与交互":51,"连接器与集成":87,"专家与技能":64,"平台兼容性":32,"会话与上下文":100,"新增功能":207,"优化改进":121,"文件与产物":29,"性能与稳定性":12,"安全与权限":27,"模型与推理":29,"Teams协作":14,"自动化任务":18},"catColors":{"新增功能":"#FF6B6B","优化改进":"#4ECDC4","界面与交互":"#45B7D1","会话与上下文":"#96CEB4","连接器与集成":"#F0A500","模型与推理":"#DDA0DD","专家与技能":"#FF9F43","自动化任务":"#6C5CE7","安全与权限":"#E17055","性能与稳定性":"#00B894","平台兼容性":"#0984E3","文件与产物":"#A29BFE","Teams协作":"#FD79A8"},"dailyCategoryData":{"新增功能":[1,5,0,6,17,5,1,11,9,6,9,8,15,5,2,0,8,3,0,0,0,1,0,0,2,7,9,0,1,4,0,5,1,5,0,8,0,5,0,0,13,3,3,0,0,17,10,0,0,0,2,0],"优化改进":[0,0,0,0,0,0,0,0,0,0,0,0,7,4,1,1,5,10,0,2,4,1,2,1,1,5,11,0,0,1,0,6,0,4,0,6,5,10,3,1,5,3,2,3,0,7,7,0,0,2,1,0],"界面与交互":[0,1,0,0,1,0,1,0,0,0,0,0,1,1,1,0,0,2,0,0,3,0,0,0,1,6,2,0,0,1,0,4,0,2,0,0,0,3,1,1,1,3,1,1,0,5,1,0,0,2,0,5],"会话与上下文":[0,1,1,0,2,0,0,0,0,0,0,0,2,2,1,0,2,0,1,0,3,0,0,0,1,5,4,1,0,2,2,16,0,4,0,2,0,6,1,0,6,3,2,0,0,16,8,1,3,1,0,1],"连接器与集成":[0,0,0,0,2,1,0,0,0,0,1,1,3,3,7,0,3,4,0,0,4,1,0,0,0,10,9,0,0,1,0,2,0,2,0,0,1,4,0,1,1,4,5,0,0,7,4,0,1,3,1,1],"模型与推理":[0,0,0,0,0,0,0,1,0,0,0,0,1,0,1,0,1,0,0,0,1,0,0,1,0,1,5,0,0,0,2,0,0,1,1,1,0,1,1,0,0,2,0,0,1,5,2,0,0,0,0,0],"专家与技能":[0,0,1,0,0,0,0,1,0,1,0,0,3,0,3,0,1,5,0,0,3,0,0,0,0,4,5,1,0,2,0,6,0,0,1,1,0,6,1,0,0,1,1,2,0,2,7,3,0,0,1,2],"自动化任务":[0,0,0,0,0,0,0,0,0,1,1,0,0,0,1,0,0,0,0,0,0,0,1,0,0,1,1,0,0,0,0,2,0,1,0,0,0,3,0,2,0,2,0,0,0,1,1,0,0,0,0,0],"安全与权限":[0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,3,1,0,0,1,0,1,0,0,0,1,0,0,0,2,0,0,0,0,0,0,1,1,0,3,3,0,0,0,6,2,1,0,0,0,0],"性能与稳定性":[0,0,0,0,0,0,1,0,0,0,0,1,0,0,0,0,0,0,0,0,2,0,0,0,0,0,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,1,0,1,0,0,0,3,0,0],"平台兼容性":[0,0,0,0,0,1,0,0,0,0,1,0,3,2,0,0,0,0,1,1,4,0,1,0,1,2,3,0,2,1,0,1,0,0,0,0,1,1,0,0,1,0,0,0,0,0,0,2,1,0,1,1],"文件与产物":[0,0,1,0,0,0,0,0,0,0,0,1,2,1,0,0,2,1,0,0,6,0,0,0,0,2,2,0,0,0,0,2,0,1,0,1,0,1,0,0,2,1,0,0,0,0,2,0,0,0,1,0],"Teams协作":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"sortedCats":["新增功能","优化改进","会话与上下文","连接器与集成","专家与技能","界面与交互","平台兼容性","文件与产物","模型与推理","安全与权限","自动化任务","Teams协作","性能与稳定性"],"sortedValues":[207,121,100,87,64,51,32,29,29,27,18,14,12],"inferredDates":["2026-04-04","2026-04-05","2026-04-06","2026-04-07","2026-04-09","2026-04-11","2026-04-13","2026-04-22","2026-04-29","2026-05-01","2026-05-03","2026-05-05","2026-05-07","2026-05-10","2026-05-13","2026-05-16","2026-05-20","2026-05-24","2026-05-27"],"totalItems":791};
+
+const monthLabels = __DATA.monthLabels;
+const monthVersions = __DATA.monthVersions;
+const monthItems = __DATA.monthItems;
+const dateLabels = __DATA.dateLabels;
+const releaseCounts = __DATA.releaseCounts;
+const itemCounts = __DATA.itemCounts;
+const isInferred = __DATA.isInferred;
+const categories = __DATA.categories;
+const categoryTotals = __DATA.categoryTotals;
+const catColors = __DATA.catColors;
+const dailyCategoryData = __DATA.dailyCategoryData;
+const sortedCats = __DATA.sortedCats;
+const sortedValues = __DATA.sortedValues;
+const inferredDates = __DATA.inferredDates;
+const totalItems = __DATA.totalItems;
+
+function makeInferredBgSeries(name) {
+    return {
+        type: 'custom',
+        name: name,
+        z: -1,
+        silent: true,
+        renderItem: function(params, api) {
+            const idx = api.value(0);
+            if (!isInferred[idx]) return null;
+            const categoryWidth = api.size([1, 0])[0];
+            const start = api.coord([idx, 0]);
+            if (isNaN(start[0])) return null;
+            const x = start[0] - categoryWidth / 2;
+            const y = params.coordSys.y;
+            const w = categoryWidth;
+            const h = params.coordSys.height;
+            if (h <= 0 || w <= 0) return null;
+            return {
+                type: 'group',
+                children: [
+                    { type: 'rect', shape: { x: x, y: y, width: w, height: h }, style: { fill: 'rgba(250, 140, 22, 0.18)' } },
+                    { type: 'rect', shape: { x: x, y: y, width: w, height: h }, style: { stroke: 'rgba(250, 140, 22, 0.5)', lineWidth: 1, lineDash: [4, 3], fill: 'transparent' } }
+                ]
+            };
+        },
+        data: dateLabels.map((d, i) => [i])
+    };
+}
+
+const darkTextColor = '#C9D1D9';
+const darkSubtleColor = '#8B949E';
+const darkGridColor = '#21262D';
+const darkAxisLine = '#30363D';
+
+const chartMonthly = echarts.init(document.getElementById('chart-monthly'));
+chartMonthly.setOption({
+    tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'cross' },
+        backgroundColor: 'rgba(22,27,34,0.97)',
+        borderColor: '#30363D',
+        borderWidth: 1,
+        textStyle: { color: '#C9D1D9' }
+    },
+    grid: { left: 48, right: 48, top: 20, bottom: 28 },
+    xAxis: {
+        type: 'category',
+        data: monthLabels,
+        axisLine: { lineStyle: { color: darkAxisLine } },
+        axisLabel: { color: darkSubtleColor, fontSize: 12 },
+        axisTick: { show: false }
+    },
+    yAxis: [
+        {
+            type: 'value',
+            position: 'left',
+            axisLine: { show: false },
+            axisLabel: { color: darkSubtleColor, fontSize: 11 },
+            splitLine: { lineStyle: { color: darkGridColor, type: 'dashed' } }
+        },
+        {
+            type: 'value',
+            position: 'right',
+            axisLine: { show: false },
+            axisLabel: { color: darkSubtleColor, fontSize: 11 },
+            splitLine: { show: false }
+        }
+    ],
+    series: [
+        {
+            name: '版本数',
+            type: 'bar',
+            data: monthVersions,
+            barWidth: 28,
+            itemStyle: { color: '#7B68EE', borderRadius: [4, 4, 0, 0] },
+            label: { show: true, position: 'insideBottom', color: '#fff', fontSize: 11, fontWeight: 'bold', formatter: '{c}版' }
+        },
+        {
+            name: '变更条目数',
+            type: 'line',
+            yAxisIndex: 1,
+            data: monthItems,
+            smooth: true,
+            symbol: 'circle',
+            symbolSize: 8,
+            lineStyle: { color: '#4ECDC4', width: 2.5 },
+            itemStyle: { color: '#4ECDC4', borderColor: '#161B22', borderWidth: 2 },
+            areaStyle: { color: { type: 'linear', x: 0, y: 0, x2: 0, y2: 1, colorStops: [
+                { offset: 0, color: 'rgba(78,205,196,0.25)' },
+                { offset: 1, color: 'rgba(78,205,196,0)' }
+            ]} },
+            label: { show: true, position: 'top', color: '#4ECDC4', fontSize: 10, formatter: '{c}条' }
+        }
+    ]
+});
+
+const chartDaily = echarts.init(document.getElementById('chart-daily'));
+const dailySeries = categories.map(cat => ({
+    name: cat,
+    type: 'bar',
+    stack: 'total',
+    data: dailyCategoryData[cat],
+    itemStyle: { color: catColors[cat] || '#ccc' },
+    emphasis: { focus: 'series' },
+    barWidth: 10
+}));
+dailySeries.unshift(makeInferredBgSeries('推断日期背景'));
+
+chartDaily.setOption({
+    tooltip: {
+        trigger: 'axis',
+        axisPointer: { type: 'shadow' },
+        backgroundColor: 'rgba(22,27,34,0.97)',
+        borderColor: '#30363D',
+        textStyle: { color: '#C9D1D9' },
+        formatter: function(params) {
+            const idx = params[0].dataIndex;
+            const tag = isInferred[idx] ? ' [推断日期]' : '';
+            let html = '<div style="font-size:13px;font-weight:bold;margin-bottom:4px;">' + dateLabels[idx] + tag + '</div>';
+            params.forEach(function(p) {
+                if (p.value > 0) {
+                    html += '<div style="font-size:12px;">' + p.marker + ' ' + p.seriesName + ': ' + p.value + '条</div>';
+                }
+            });
+            if (isInferred[idx]) {
+                html += '<div style="margin-top:4px;font-size:10px;color:#FA8C16;">⚠ 该日期为推断值</div>';
+            }
+            return html;
+        }
+    },
+    legend: {
+        type: 'plain',
+        bottom: 0,
+        icon: 'roundRect',
+        itemWidth: 10,
+        itemHeight: 10,
+        textStyle: { fontSize: 13, color: darkSubtleColor },
+        data: categories,
+        formatter: function(name) {
+            return name + ' (' + (categoryTotals[name] || 0) + ')';
+        }
+    },
+    grid: { left: 40, right: 10, top: 10, bottom: 110 },
+    xAxis: {
+        type: 'category',
+        data: dateLabels,
+        axisLine: { lineStyle: { color: darkAxisLine } },
+        axisLabel: { color: darkSubtleColor, fontSize: 9, interval: 2, rotate: 45 },
+        axisTick: { show: false }
+    },
+    yAxis: {
+        type: 'value',
+        axisLine: { show: false },
+        axisLabel: { color: darkSubtleColor, fontSize: 10 },
+        splitLine: { lineStyle: { color: darkGridColor, type: 'dashed' } }
+    },
+    series: dailySeries
+});
+
+const chartFreq = echarts.init(document.getElementById('chart-freq'));
+const multiPoints = [];
+dateLabels.forEach((d, i) => {
+    if (releaseCounts[i] > 1) {
+        multiPoints.push({
+            coord: [d, releaseCounts[i]],
+            value: '双更\n' + d,
+            itemStyle: { color: '#FF6B6B' },
+            label: { show: false },
+            symbol: 'circle',
+            symbolSize: 10
+        });
+    }
+});
+
+chartFreq.setOption({
+    tooltip: {
+        trigger: 'axis',
+        backgroundColor: 'rgba(22,27,34,0.97)',
+        borderColor: '#30363D',
+        textStyle: { color: '#C9D1D9' },
+        formatter: function(params) {
+            const idx = params[0].dataIndex;
+            const tag = isInferred[idx] ? ' [推断日期]' : '';
+            let html = '<div style="font-size:13px;font-weight:bold;margin-bottom:4px;">' + dateLabels[idx] + tag + '</div>';
+            params.forEach(function(p) {
+                const label = p.seriesName === '变更条目数' ? '条变更' : '个版本';
+                html += '<div style="font-size:12px;">' + p.marker + ' ' + p.seriesName + ': ' + p.value + label + '</div>';
+            });
+            if (isInferred[idx]) {
+                html += '<div style="margin-top:4px;font-size:10px;color:#FA8C16;">⚠ 该日期为推断值</div>';
+            }
+            return html;
+        }
+    },
+    grid: { left: 40, right: 40, top: 30, bottom: 50 },
+    xAxis: {
+        type: 'category',
+        data: dateLabels,
+        axisLine: { lineStyle: { color: darkAxisLine } },
+        axisLabel: { color: darkSubtleColor, fontSize: 9, interval: 4 },
+        axisTick: { show: false }
+    },
+    yAxis: [
+        {
+            type: 'value',
+            position: 'left',
+            axisLine: { show: false },
+            axisLabel: { color: darkSubtleColor, fontSize: 10 },
+            splitLine: { lineStyle: { color: darkGridColor, type: 'dashed' } },
+            max: 3.5
+        },
+        {
+            type: 'value',
+            position: 'right',
+            axisLine: { show: false },
+            axisLabel: { color: darkSubtleColor, fontSize: 10 },
+            splitLine: { show: false }
+        }
+    ],
+    series: [
+        makeInferredBgSeries('推断日期背景'),
+        {
+            name: '发布版本数',
+            type: 'line',
+            data: releaseCounts,
+            smooth: false,
+            symbol: function(value, params) {
+                return isInferred[params.dataIndex] ? 'diamond' : 'circle';
+            },
+            symbolSize: function(value, params) {
+                if (value > 1) return 10;
+                return isInferred[params.dataIndex] ? 8 : 5;
+            },
+            lineStyle: { color: '#A78BFA', width: 2 },
+            itemStyle: {
+                color: function(params) {
+                    if (releaseCounts[params.dataIndex] > 1) return '#FF6B6B';
+                    return isInferred[params.dataIndex] ? '#F0A500' : '#A78BFA';
+                },
+                borderColor: '#0D1117',
+                borderWidth: 2
+            },
+            markPoint: { data: multiPoints }
+        },
+        {
+            name: '变更条目数',
+            type: 'bar',
+            yAxisIndex: 1,
+            data: itemCounts,
+            barWidth: 8,
+            itemStyle: {
+                color: function(params) {
+                    return isInferred[params.dataIndex] ? 'rgba(78,205,196,0.45)' : 'rgba(78,205,196,0.7)';
+                },
+                borderRadius: [2, 2, 0, 0]
+            }
+        }
+    ]
+});
+
+const chartPie = echarts.init(document.getElementById('chart-pie'));
+const pieData = sortedCats.map((cat, i) => ({
+    name: cat,
+    value: sortedValues[i],
+    itemStyle: { color: catColors[cat] || '#ccc' }
+}));
+
+chartPie.setOption({
+    tooltip: {
+        trigger: 'item',
+        backgroundColor: 'rgba(22,27,34,0.97)',
+        borderColor: '#30363D',
+        textStyle: { color: '#C9D1D9' },
+        formatter: '{b}: {c} 条 ({d}%)'
+    },
+    legend: [
+        {
+            type: 'plain',
+            orient: 'vertical',
+            right: 0,
+            top: 12,
+            bottom: 0,
+            icon: 'roundRect',
+            itemWidth: 10,
+            itemHeight: 10,
+            itemGap: 12,
+            textStyle: { fontSize: 13, color: darkSubtleColor },
+            formatter: function(name) {
+                const idx = sortedCats.indexOf(name);
+                const pct = ((sortedValues[idx] / totalItems) * 100).toFixed(1);
+                return name + '  ' + sortedValues[idx] + ' (' + pct + '%)';
+            },
+            data: sortedCats.slice(0, 7)
+        },
+        {
+            type: 'plain',
+            orient: 'vertical',
+            right: 190,
+            top: 12,
+            bottom: 0,
+            icon: 'roundRect',
+            itemWidth: 10,
+            itemHeight: 10,
+            itemGap: 12,
+            textStyle: { fontSize: 13, color: darkSubtleColor },
+            formatter: function(name) {
+                const idx = sortedCats.indexOf(name);
+                const pct = ((sortedValues[idx] / totalItems) * 100).toFixed(1);
+                return name + '  ' + sortedValues[idx] + ' (' + pct + '%)';
+            },
+            data: sortedCats.slice(7)
+        }
+    ],
+    series: [
+        {
+            type: 'pie',
+            radius: ['36%', '58%'],
+            center: ['22%', '50%'],
+            avoidLabelOverlap: false,
+            itemStyle: {
+                borderRadius: 6,
+                borderColor: '#161B22',
+                borderWidth: 2
+            },
+            label: {
+                show: true,
+                position: 'center',
+                formatter: '{big|' + totalItems + '}\n{sub|条变更}\n{sub2|' + sortedCats.length + ' 大类别}',
+                rich: {
+                    big: {
+                        fontSize: 28,
+                        fontWeight: 'bold',
+                        color: '#E6EDF3',
+                        padding: [0, 0, 4, 0]
+                    },
+                    sub: {
+                        fontSize: 12,
+                        fontWeight: 'normal',
+                        color: '#8B949E',
+                        padding: [0, 0, 2, 0]
+                    },
+                    sub2: {
+                        fontSize: 10,
+                        fontWeight: 'normal',
+                        color: '#6E7681'
+                    }
+                }
+            },
+            emphasis: {
+                label: {
+                    show: true,
+                    fontSize: 16,
+                    fontWeight: 'bold',
+                    color: '#E6EDF3',
+                    formatter: '{b}\n{c}条'
+                },
+                scale: true,
+                scaleSize: 8
+            },
+            labelLine: { show: false },
+            data: pieData
+        }
+    ]
+});
+
+window.addEventListener('resize', () => {
+    chartMonthly.resize();
+    chartDaily.resize();
+    chartFreq.resize();
+    chartPie.resize();
+});
+</script>
+</body>
+</html>
